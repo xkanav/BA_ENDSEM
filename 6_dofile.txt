@@ -1,0 +1,28 @@
+// 1. Load Data
+import delimited "/Users/kanavnanda/Downloads/ba/data.csv", clear
+
+// 2. Feature Engineering
+// Job Level to Numeric
+gen job_level_num = 1 if joblevel == "Entry"
+replace job_level_num = 2 if joblevel == "Mid"
+replace job_level_num = 3 if joblevel == "Senior"
+
+// Salary to Level Ratio
+gen salary_to_level = monthlyincome / job_level_num
+
+// Tenure Bands
+gen tenure_band = 1 if yearsatcompany <= 2
+replace tenure_band = 2 if yearsatcompany > 2 & yearsatcompany <= 5
+replace tenure_band = 3 if yearsatcompany > 5 & yearsatcompany <= 10
+replace tenure_band = 4 if yearsatcompany > 10
+
+// Ensure Target is binary (Simplified to avoid brace errors)
+gen attrition_num = 0
+replace attrition_num = 1 if attrition == "Left" | attrition == "Yes"
+
+// Encode categorical string variables so Stata can use them
+encode remotework, gen(remote_num)
+encode worklifebalance, gen(wlb_num)
+
+// 3. Run Logistic Regression (reporting Odds Ratios)
+logit attrition_num job_level_num remote_num wlb_num numberofpromotions salary_to_level i.tenure_band, or

@@ -1,0 +1,36 @@
+// 1. Load Data
+import delimited "data.csv", clear
+
+// Convert Attrition to numeric if it's text
+capture confirm numeric variable attrition
+if _rc {
+    gen attrition_num = 0
+    replace attrition_num = 1 if attrition == "Left" | attrition == "Yes"
+}
+else {
+    gen attrition_num = attrition
+}
+
+// 2. Create Age Groups
+gen age_group = 1 if age >= 18 & age < 26
+replace age_group = 2 if age >= 26 & age < 36
+replace age_group = 3 if age >= 36 & age < 46
+replace age_group = 4 if age >= 46 & age < 56
+replace age_group = 5 if age >= 56
+label define agelbl 1 "18-25" 2 "26-35" 3 "36-45" 4 "46-55" 5 "56+"
+label values age_group agelbl
+
+// 3. Plot Attrition by Job Level (Key Plot)
+// Using blabel to fulfill the "annotate exact numbers" requirement
+graph bar (mean) attrition_num, over(joblevel) ///
+    blabel(bar, format(%9.2f)) ///
+    title("Attrition Rate by Job Level") ///
+    ytitle("Mean Attrition (0 to 1)") ///
+    name(job_level_plot, replace)
+
+// 4. Plot Attrition by Age Group
+graph bar (mean) attrition_num, over(age_group) ///
+    blabel(bar, format(%9.2f)) ///
+    title("Attrition Rate by Age Group") ///
+    ytitle("Mean Attrition") ///
+    name(age_group_plot, replace)
